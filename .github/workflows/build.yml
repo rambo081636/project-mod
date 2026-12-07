@@ -12,9 +12,49 @@ jobs:
       - run: |
           unzip -q TargetESPMod-1.12.2.zip -d proj
           cd proj
-          wget -q https://services.gradle.org/distributions/gradle-4.9-bin.zip
-          unzip -q gradle-4.9-bin.zip
-          ./gradle-4.9/bin/gradle setupCiWorkspace build --no-daemon
+          cat > build.gradle <<'EOF'
+          buildscript {
+              repositories {
+                  mavenCentral()
+                  maven { url = "https://maven.minecraftforge.net/" }
+                  maven { url = "https://jitpack.io" }
+              }
+              dependencies {
+                  classpath('com.github.anatawa12:ForgeGradle-2.3:1.0.+') { changing = true }
+              }
+          }
+          apply plugin: 'net.minecraftforge.gradle.forge'
+
+          version = "1.0.0"
+          group = "com.example.targetesp"
+          archivesBaseName = "targetesp-mc1.12.2"
+
+          sourceCompatibility = targetCompatibility = '1.8'
+          compileJava {
+              sourceCompatibility = targetCompatibility = '1.8'
+          }
+
+          minecraft {
+              version = "1.12.2-14.23.5.2860"
+              runDir = "run"
+              mappings = "stable_39"
+          }
+
+          processResources {
+              inputs.property "version", project.version
+              inputs.property "mcversion", project.minecraft.version
+              from(sourceSets.main.resources.srcDirs) {
+                  include 'mcmod.info'
+                  expand 'version': project.version, 'mcversion': project.minecraft.version
+              }
+              from(sourceSets.main.resources.srcDirs) {
+                  exclude 'mcmod.info'
+              }
+          }
+          EOF
+          wget -q https://services.gradle.org/distributions/gradle-4.10.3-bin.zip
+          unzip -q gradle-4.10.3-bin.zip
+          ./gradle-4.10.3/bin/gradle setupCiWorkspace build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: targetesp-jar
